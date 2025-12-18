@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Bird Radio streams real Xeno-canto bird songs for focus and relaxation with a region tuner and ambient sonograms.">
+    <meta name="theme-color" content="#0b1724">
+    <meta name="twitter:card" content="summary">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Bird Radio — Nature Sound Tuner">
+    <meta property="og:description" content="Tune into real bird songs from around the world.">
+    <meta property="og:image" content="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f426.png">
+    <title>Bird Radio — Nature Sound Tuner</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f426.png">
+    <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f426.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="fireflies">
+        <div class="firefly" style="top: 20%; left: 30%; animation: firefly-blink 7s infinite 1s;"></div>
+        <div class="firefly" style="top: 60%; left: 10%; animation: firefly-blink 12s infinite 3s;"></div>
+        <div class="firefly" style="top: 80%; left: 80%; animation: firefly-blink 9s infinite 2s;"></div>
+        <div class="firefly" style="top: 10%; left: 90%; animation: firefly-blink 15s infinite 5s;"></div>
+        <div class="firefly" style="top: 40%; left: 50%; animation: firefly-blink 11s infinite 0s;"></div>
+    </div>
+    <div class="room">
+        <div class="radio-case">
+            <!-- Antenna -->
+            <div class="antenna">
+                <div class="antenna-rod"></div>
+                <div class="antenna-tip"></div>
+                <div class="antenna-status" id="antennaStatus"></div>
+            </div>
+            
+            <div class="screw screw-tl"></div>
+            <div class="screw screw-tr"></div>
+            <div class="screw screw-bl"></div>
+            <div class="screw screw-br"></div>
+            
+            <div class="radio-display-bezel">
+                <div class="radio-display">
+                    <div class="display-grid"></div>
+                    <div class="sonogram-view" id="sonogram">
+                        <img id="sonogramImg" src="" alt="">
+                    </div>
+                    
+                    <div class="track-info">
+                        <div class="info-row">
+                            <span class="label">ARTIST</span>
+                            <span class="value" id="birdName">WAITING...</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">LOC</span>
+                            <span class="value location-value" id="birdLocation">--</span>
+                        </div>
+                    </div>
+
+                    <div class="display-overlay"></div>
+                </div>
+            </div>
+
+            <div class="radio-controls">
+                <!-- Region Dial Section - Top Row -->
+                <div class="control-group tuner-group">
+                    <div class="region-dial-container" id="regionDialContainer">
+                        <div class="region-dial-window">
+                            <div class="region-dial-indicator"></div>
+                            <div class="region-dial-scroll" id="regionDialScroll">
+                                <div class="region-option" data-region="">Worldwide</div>
+                                <div class="region-option" data-region="europe">Europe</div>
+                                <div class="region-option" data-region="north america">North America</div>
+                                <div class="region-option" data-region="south america">South America</div>
+                                <div class="region-option" data-region="africa">Africa</div>
+                                <div class="region-option" data-region="asia">Asia</div>
+                                <div class="region-option" data-region="australia">Australia</div>
+                            </div>
+                        </div>
+                        <button class="dial-arrow dial-arrow-left" id="dialLeft" aria-label="Previous region">◀</button>
+                        <button class="dial-arrow dial-arrow-right" id="dialRight" aria-label="Next region">▶</button>
+                    </div>
+                    <div class="control-label">REGIONS</div>
+                </div>
+
+                <!-- Bottom Row: Playback & Volume -->
+                <div class="controls-row">
+                    <!-- Playback Controls (Left) -->
+                    <div class="control-group playback-group">
+                        <button class="btn-skip" id="prevBtn" aria-label="Previous">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M6 6h2v12H6V6zm12 0v12l-8-6 8-6z"/>
+                            </svg>
+                        </button>
+                        
+                        <button class="btn-play" id="playBtn" aria-label="Play">
+                            <div class="btn-play-inner">
+                                <div class="play-icon" id="playIcon">
+                                    <svg viewBox="0 0 24 24" fill="currentColor" class="icon-play">
+                                        <path d="M8 5v14l11-7z"/>
+                                    </svg>
+                                    <svg viewBox="0 0 24 24" fill="currentColor" class="icon-pause" style="display: none;">
+                                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                    </svg>
+                                </div>
+                                <div class="led-ring" id="playLed"></div>
+                            </div>
+                        </button>
+                        
+                        <button class="btn-skip" id="nextBtn" aria-label="Next">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M16 6h2v12h-2V6zM6 6v12l8-6-8-6z"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Volume Knob (Right) -->
+                    <div class="control-group volume-group">
+                        <div class="knob-container small-knob">
+                            <div class="knob-body" id="volumeKnob">
+                                <div class="knob-marker"></div>
+                            </div>
+                        </div>
+                        <div class="control-label">VOLUME</div>
+                        <div class="control-hint">hover + scroll</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Overlay for Autoplay -->
+    <div id="startOverlay" class="start-overlay">
+        <div class="start-content">
+            <p class="click-instruction">Click anywhere to tune in</p>
+        </div>
+    </div>
+
+    <audio id="birdAudio"></audio>
+    <script src="app.js"></script>
+</body>
+</html>
