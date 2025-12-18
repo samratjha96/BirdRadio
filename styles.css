@@ -885,3 +885,45 @@ body {
     0%, 100% { opacity: 0.3; transform: translateY(0); }
     50% { opacity: 0.6; transform: translateY(-2px); }
 }
+
+/* Footer */
+.site-footer {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: #555;
+    letter-spacing: 0.5px;
+    z-index: 100;
+}
+
+.site-footer a {
+    color: #666;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.site-footer a:hover {
+    color: var(--display-glow);
+}
+
+.footer-separator {
+    color: #444;
+}
+
+.github-link {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.github-link svg {
+    display: block;
+}
