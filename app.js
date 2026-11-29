@@ -161,9 +161,11 @@ async function fetchRecordings(region) {
             if (!res.ok) continue;
             
             const data = await res.json();
-            if (data.recordings?.length) {
-                saveCache(region, data.recordings);
-                state.recordings = shuffle([...data.recordings]);
+            // Some recordings have file:null (recordist disabled downloads); skip them
+            const playable = (data.recordings || []).filter(r => r.file);
+            if (playable.length) {
+                saveCache(region, playable);
+                state.recordings = shuffle([...playable]);
                 return true;
             }
         } catch (e) {
