@@ -54,8 +54,14 @@ export default {
         const xcUrl = `https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(query)}&key=${apiKey}&per_page=${perPage}&page=${page}`;
 
         try {
-            // Fetch from Xeno-canto API
-            const response = await fetch(xcUrl);
+            // Xeno-canto serves an HTML block page (HTTP 200) to requests without
+            // a User-Agent. Workers fetch sends none by default, so identify the app.
+            const response = await fetch(xcUrl, {
+                headers: {
+                    'User-Agent': 'BirdRadio/1.0 (https://bird-radio.pages.dev)',
+                    'Accept': 'application/json',
+                },
+            });
             const data = await response.json();
 
             // Return the response with CORS headers

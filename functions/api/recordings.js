@@ -50,7 +50,14 @@ export async function onRequestGet(context) {
     const xcUrl = `https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(query)}&key=${apiKey}&per_page=${perPage}&page=${page}`;
 
     try {
-        const response = await fetch(xcUrl);
+        // Xeno-canto serves an HTML block page (HTTP 200) to requests without
+        // a User-Agent. Workers fetch sends none by default, so identify the app.
+        const response = await fetch(xcUrl, {
+            headers: {
+                'User-Agent': 'BirdRadio/1.0 (https://bird-radio.pages.dev)',
+                'Accept': 'application/json',
+            },
+        });
         
         if (!response.ok) {
             console.error(`Xeno-canto API error: ${response.status}`);
@@ -59,6 +66,21 @@ export async function onRequestGet(context) {
                 recordings: []
             }), {
                 status: response.status,
+                headers: { 
+                    'Content-Type': 'application/json',
+                },
+            });
+        }
+
+        // Guard against non-JSON 200 responses (e.g. upstream block pages)
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            console.error(`Xeno-canto returned non-JSON response: ${contentType}`);
+            return new Response(JSON.stringify({ 
+                error: 'Upstream API returned invalid response',
+                recordings: []
+            }), {
+                status: 502,
                 headers: { 
                     'Content-Type': 'application/json',
                 },
