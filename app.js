@@ -59,6 +59,118 @@ let state = {
 let regionSelectTimeout = null;
 
 // ============================================================================
+// ANALYTICS (Umami)
+// ============================================================================
+
+const LISTEN_MILESTONES = [
+    { seconds: 60, label: '1m' },
+    { seconds: 300, label: '5m' },
+    { seconds: 900, label: '15m' },
+    { seconds: 1800, label: '30m' },
+    { seconds: 3600, label: '60m' }
+];
+
+const analytics = {
+    visits: 1,
+    daysSinceFirst: 0,
+    playStarted: false,
+    listeningMs: 0,
+    playingSince: null,
+    tracksCompleted: 0,
+    milestonesSent: new Set(),
+    summarySent: false,
+    ticker: null
+};
+
+function regionName(id = getRegion()) {
+    return id || 'worldwide';
+}
+
+function track(event, data) {
+    try {
+        window.umami?.track?.(event, data);
+    } catch (e) {}
+}
+
+function initUsageHistory() {
+    try {
+        const key = 'birdRadioUsage';
+        const today = new Date().toISOString().slice(0, 10);
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        const firstSeen = saved?.firstSeen || today;
+        const visits = (saved?.visits || 0) + 1;
+        localStorage.setItem(key, JSON.stringify({ visits, firstSeen }));
+        analytics.visits = visits;
+        analytics.daysSinceFirst = Math.max(0, Math.floor((Date.parse(today) - Date.parse(firstSeen)) / 86400000));
+    } catch (e) {}
+}
+
+function getActiveListeningSeconds() {
+    const extra = analytics.playingSince ? Date.now() - analytics.playingSince : 0;
+    return (analytics.listeningMs + extra) / 1000;
+}
+
+function checkListenMilestones() {
+    const secs = getActiveListeningSeconds();
+    for (const m of LISTEN_MILESTONES) {
+        if (secs >= m.seconds && !analytics.milestonesSent.has(m.label)) {
+            analytics.milestonesSent.add(m.label);
+            track('listen_milestone', {
+                milestone: m.label,
+                minutes: m.seconds / 60,
+                region: regionName(),
+                tracks: analytics.tracksCompleted
+            });
+        }
+    }
+}
+
+function startListeningClock() {
+    if (!analytics.playStarted) {
+        analytics.playStarted = true;
+        track('play_start', {
+            region: regionName(),
+            returning: analytics.visits > 1,
+            visits: analytics.visits,
+            days_since_first: analytics.daysSinceFirst
+        });
+    }
+    if (!analytics.playingSince) {
+        analytics.playingSince = Date.now();
+    }
+    if (!analytics.ticker) {
+        analytics.ticker = setInterval(checkListenMilestones, 15000);
+    }
+}
+
+function pauseListeningClock() {
+    if (analytics.playingSince) {
+        analytics.listeningMs += Date.now() - analytics.playingSince;
+        analytics.playingSince = null;
+        checkListenMilestones();
+    }
+    if (analytics.ticker) {
+        clearInterval(analytics.ticker);
+        analytics.ticker = null;
+    }
+}
+
+function sendListenSummary() {
+    if (analytics.summarySent) return;
+    pauseListeningClock();
+    const seconds = Math.round(analytics.listeningMs / 1000);
+    if (seconds < 10) return;
+    analytics.summarySent = true;
+    track('listen_summary', {
+        seconds,
+        minutes: Math.round(seconds / 60),
+        tracks: analytics.tracksCompleted,
+        region: regionName(),
+        returning: analytics.visits > 1
+    });
+}
+
+// ============================================================================
 // DOM REFERENCES
 // ============================================================================
 
@@ -173,6 +285,7 @@ async function fetchRecordings(region) {
         }
     }
     
+    track('playback_error', { type: 'api', region: regionName(region) });
     return false;
 }
 
@@ -355,12 +468,14 @@ function scrollToRegion(idx, animate = true) {
 function selectRegion(idx, fetch = true) {
     if (idx < 0 || idx >= REGIONS.length) return;
     
+    const prevRegion = REGIONS[state.regionIndex].id;
     const changed = idx !== state.regionIndex;
     state.regionIndex = idx;
     scrollToRegion(idx);
     savePrefs();
     
     if (changed && fetch) {
+        track('region_change', { from: regionName(prevRegion), to: regionName(REGIONS[idx].id) });
         state.recordings = [];
         state.playHistory = [];
         state.historyIndex = -1;
@@ -386,19 +501,28 @@ function queueRegionSelect(idx) {
 function bindEvents() {
     // Playback
     dom.playBtn.addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
-    dom.prevBtn.addEventListener('click', playPrevious);
-    dom.nextBtn.addEventListener('click', playNext);
-    dom.audio.addEventListener('ended', playNext);
+    dom.prevBtn.addEventListener('click', () => { track('track_skip', { dir: 'prev', region: regionName() }); playPrevious(); });
+    dom.nextBtn.addEventListener('click', () => { track('track_skip', { dir: 'next', region: regionName() }); playNext(); });
+    dom.audio.addEventListener('playing', startListeningClock);
+    dom.audio.addEventListener('pause', pauseListeningClock);
+    dom.audio.addEventListener('ended', () => {
+        analytics.tracksCompleted++;
+        pauseListeningClock();
+        playNext();
+    });
     dom.audio.addEventListener('error', () => {
+        pauseListeningClock();
+        track('playback_error', { type: 'audio', region: regionName() });
         showStatus('Signal lost...', true);
         playNext();
     });
+    window.addEventListener('pagehide', sendListenSummary);
     
     // Keyboard
     document.addEventListener('keydown', e => {
         if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); togglePlay(); }
-        if (e.code === 'ArrowRight') playNext();
-        if (e.code === 'ArrowLeft') playPrevious();
+        if (e.code === 'ArrowRight') { track('track_skip', { dir: 'next', region: regionName() }); playNext(); }
+        if (e.code === 'ArrowLeft') { track('track_skip', { dir: 'prev', region: regionName() }); playPrevious(); }
     });
     
     // Start overlay
@@ -501,6 +625,7 @@ function bindEvents() {
 // ============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
+    initUsageHistory();
     loadPrefs();
     dom.audio.volume = state.volume;
     updateVolumeKnob();
